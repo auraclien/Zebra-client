@@ -4,6 +4,7 @@ import com.zebra.modules.KillAura;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -28,6 +29,7 @@ public class ClickGuiScreen extends Screen {
     );
 
     private Category sel = Category.COMBAT;
+    private boolean wasDown = false;
 
     public ClickGuiScreen(){ super(Text.literal("Zebra Client")); }
 
@@ -51,8 +53,7 @@ public class ClickGuiScreen extends Screen {
                 cats[i]==sel?0x8FB8FF:0xAAAAAA, true);
         }
 
-        int mi=0;
-        boolean any=false;
+        int mi=0; boolean any=false;
         for(Module m:MODULES){
             if(m.cat!=sel) continue;
             any=true;
@@ -64,25 +65,26 @@ public class ClickGuiScreen extends Screen {
         }
         if(!any) ctx.drawText(this.textRenderer, Text.literal("пока пусто"), x+124, y+40, 0x777777, true);
         super.render(ctx,mx,my,delta);
+
+        boolean down = GLFW.glfwGetMouseButton(this.client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        if (down && !wasDown) handleClick(mx, my);
+        wasDown = down;
     }
 
-    @Override
-    public boolean mouseClicked(double mx, double my, int button){
-        if(button!=0) return super.mouseClicked(mx,my,button);
+    private void handleClick(double mx, double my){
         int x=wx(), y=wy();
         Category[] cats=Category.values();
         for(int i=0;i<cats.length;i++){
             int cy=y+34+i*24;
-            if(mx>=x+8&&mx<=x+108&&my>=cy&&my<=cy+20){ sel=cats[i]; return true; }
+            if(mx>=x+8&&mx<=x+108&&my>=cy&&my<=cy+20){ sel=cats[i]; return; }
         }
         int mi=0;
         for(Module m:MODULES){
             if(m.cat!=sel) continue;
             int my2=y+34+mi*22;
-            if(mx>=x+120&&mx<=x+430&&my>=my2&&my<=my2+20){ m.toggle(); return true; }
+            if(mx>=x+120&&mx<=x+430&&my>=my2&&my<=my2+20){ m.toggle(); return; }
             mi++;
         }
-        return super.mouseClicked(mx,my,button);
     }
 
     @Override public boolean shouldPause(){return false;}
