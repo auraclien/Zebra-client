@@ -3,7 +3,6 @@ package com.zebra;
 import com.zebra.modules.AimAssist;
 import com.zebra.modules.KillAura;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.input.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
@@ -95,15 +94,17 @@ public class ClickGuiScreen extends Screen {
         toggle(ctx,"Вертикаль",AimAssist.vertical,y+126);
         toggle(ctx,"Только атака",AimAssist.onlyAttacking,y+148);
     }
+
     private void slider(DrawContext ctx,String label,float val,float min,float max,int sy){
         int x=px(),w=pw();
-        ctx.drawText(textRenderer,Text.literal(label+" "+Math.round(val*100)/100f),x+10,sy,0xBBBBBB,true);
+        ctx.drawText(textRenderer,Text.literal(label+" "+(Math.round(val*100)/100f)),x+10,sy,0xBBBBBB,true);
         int tx=x+10,tw=w-20,ty=sy+12;
         ctx.fill(tx,ty,tx+tw,ty+6,0xFF2A2A33);
         float t=(val-min)/(max-min);
         ctx.fill(tx,ty,tx+(int)(tw*t),ty+6,0xFF5B8CFF);
         ctx.fill(tx+(int)(tw*t)-1,ty-2,tx+(int)(tw*t)+2,ty+8,0xFFFFFFFF);
     }
+
     private void toggle(DrawContext ctx,String label,boolean on,int ty){
         int x=px();
         ctx.drawText(textRenderer,Text.literal(label),x+10,ty+2,0xBBBBBB,true);
@@ -111,16 +112,15 @@ public class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled){
-        double mx=click.getX(),my=click.getY();int btn=click.getButton();
-        if(btn!=0)return super.mouseClicked(click,doubled);
+    public boolean mouseClicked(double mx,double my,int btn){
+        if(btn!=0)return super.mouseClicked(mx,my,btn);
 
         if(showCfg){
             int x=px(),y=py(),w=pw();
             if(mx>=x+w-18&&mx<=x+w-6&&my>=y+6&&my<=y+18){showCfg=false;return true;}
-            if(hitSlider(mx,my,AimAssist.strength,0.05f,1f,y+30)){return true;}
-            if(hitSlider(mx,my,(float)AimAssist.range,1f,6f,y+62)){return true;}
-            if(hitSlider(mx,my,AimAssist.fov,5f,90f,y+94)){return true;}
+            if(trySlider(mx,my,0.05f,1f,y+30,v->AimAssist.strength=v)){return true;}
+            if(trySlider(mx,my,1f,6f,y+62,v->AimAssist.range=v)){return true;}
+            if(trySlider(mx,my,5f,90f,y+94,v->AimAssist.fov=v)){return true;}
             if(mx>=x+w-26&&mx<=x+w-14){
                 if(my>=y+126&&my<=y+138){AimAssist.vertical=!AimAssist.vertical;return true;}
                 if(my>=y+148&&my<=y+160){AimAssist.onlyAttacking=!AimAssist.onlyAttacking;return true;}
@@ -148,20 +148,17 @@ public class ClickGuiScreen extends Screen {
             }
             mi++;
         }
-        return super.mouseClicked(click,doubled);
+        return super.mouseClicked(mx,my,btn);
     }
 
-    private boolean hitSlider(double mx,double my,float val,float min,float max,int sy){
+    private boolean trySlider(double mx,double my,float min,float max,int sy,Consumer<Float> set){
         int x=px(),w=pw();int tx=x+10,tw=w-20,ty=sy+10;
         if(mx<tx||mx>tx+tw||my<ty||my>ty+12)return false;
-        float t=(float)((mx-tx)/tw);t=MathHelperClamp(t,0,1);
-        float v=min+t*(max-min);
-        if(val==AimAssist.strength)AimAssist.strength=v;
-        else if(val==(float)AimAssist.range)AimAssist.range=v;
-        else AimAssist.fov=v;
+        float t=(float)((mx-tx)/tw);
+        t=t<0?0:(t>1?1:t);
+        set.accept(min+t*(max-min));
         return true;
     }
-    private float MathHelperClamp(float v,float a,float b){return v<a?a:v>b?b:v;}
 
     @Override public boolean shouldPause(){return false;}
 }
