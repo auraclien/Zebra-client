@@ -32,7 +32,7 @@ public class ClickGuiScreen extends Screen {
 
     private Category sel = Category.COMBAT;
     private boolean showCfg = false;
-    private boolean prevLeft = false;
+    private boolean prevLeft = false, prevRight = false;
 
     public ClickGuiScreen(){ super(Text.literal("Zebra Client")); }
 
@@ -43,12 +43,13 @@ public class ClickGuiScreen extends Screen {
     public void tick(){
         super.tick();
         long h = this.client.getWindow().getHandle();
+        double s = this.client.getWindow().getScaleFactor();
+        double mx = this.client.mouse.getX()/s, my = this.client.mouse.getY()/s;
         boolean left = GLFW.glfwGetMouseButton(h, GLFW.GLFW_MOUSE_BUTTON_1) == GLFW.GLFW_PRESS;
-        if (left && !prevLeft) {
-            double s = this.client.getWindow().getScaleFactor();
-            handleClick(this.client.mouse.getX()/s, this.client.mouse.getY()/s);
-        }
-        prevLeft = left;
+        boolean right = GLFW.glfwGetMouseButton(h, GLFW.GLFW_MOUSE_BUTTON_2) == GLFW.GLFW_PRESS;
+        if (left && !prevLeft) handleLeftClick(mx, my);
+        if (right && !prevRight) handleRightClick(mx, my);
+        prevLeft = left; prevRight = right;
     }
 
     @Override
@@ -125,7 +126,7 @@ public class ClickGuiScreen extends Screen {
         ctx.fill(x+pw()-26,ty,x+pw()-14,ty+12,on?0xFF5B8CFF:0xFF3A3A4A);
     }
 
-    private void handleClick(double mx,double my){
+    private void handleLeftClick(double mx,double my){
         if(showCfg){
             int x=px(),y=py(),w=pw();
             if(mx>=x+w-18&&mx<=x+w-6&&my>=y+6&&my<=y+18){showCfg=false;return;}
@@ -151,10 +152,19 @@ public class ClickGuiScreen extends Screen {
             int ry=y+38+mi*26;
             int tx=x+460-26,ty=ry+5;
             if(mx>=tx&&mx<=tx+12&&my>=ty&&my<=ty+12){m.toggle();return;}
-            if(m.hasCfg&&mx>=tx-18&&mx<=tx-6&&my>=ty&&my<=ty+12){showCfg=true;return;}
+            if(mx>=x+124&&mx<=x+434&&my>=ry&&my<=ry+22){m.toggle();return;}
+            mi++;
+        }
+    }
+
+    private void handleRightClick(double mx,double my){
+        int x=wx(),y=wy();
+        int mi=0;
+        for(Module m:MODULES){
+            if(m.cat!=sel)continue;
+            int ry=y+38+mi*26;
             if(mx>=x+124&&mx<=x+434&&my>=ry&&my<=ry+22){
                 if(m.hasCfg){showCfg=true;if(!m.on())m.toggle();}
-                else m.toggle();
                 return;
             }
             mi++;
