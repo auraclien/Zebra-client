@@ -20,14 +20,16 @@ public final class KillAura {
     public static double range = 3.0;
 
     private static final Random RND = new Random();
-    private static int delay = 0, speedTimer = 0, offsetTimer = 0;
-    private static float curSpeed = 45f;
+    private static int delay = 0, speedTimer = 0, offsetTimer = 0, idleTimer = 0;
+    private static float curSpeed = 50f;
     private static Vec3d aimOffset = Vec3d.ZERO;
+    private static float yawNoise = 0f, pitchNoise = 0f;
 
     private KillAura() {}
 
     public static void tick(MinecraftClient mc) {
         if (delay > 0) delay--;
+        if (idleTimer > 0) { idleTimer--; return; }
         if (!enabled || mc.player == null || mc.world == null || mc.interactionManager == null) return;
         ClientPlayerEntity p = mc.player;
         if (p.isSpectator() || !p.isAlive() || p.isUsingItem()) return;
@@ -40,37 +42,41 @@ public final class KillAura {
         list.sort(Comparator.comparingDouble(p::distanceTo));
         LivingEntity t = list.get(0);
 
-        // переменная скорость и смещение точки прицела (не идеальное слежение)
-        if (--speedTimer <= 0) { curSpeed = 30 + RND.nextFloat() * 40; speedTimer = 10 + RND.nextInt(20); }
+        // переменная скорость и смещение с корреляцией (Shard любит паттерны)
+        if (--speedTimer <= 0) { curSpeed = 35 + RND.nextFloat() * 35; speedTimer = 8 + RND.nextInt(18); }
         if (--offsetTimer <= 0) {
-            aimOffset = new Vec3d((RND.nextDouble() - .5) * .4, (RND.nextDouble() - .5) * .3, (RND.nextDouble() - .5) * .4);
-            offsetTimer = 20 + RND.nextInt(30);
+            aimOffset = new Vec3d((RND.nextDouble() - .5) * .35, (RND.nextDouble() - .5) * .25, (RND.nextDouble() - .5) * .35);
+            offsetTimer = 15 + RND.nextInt(25);
         }
+        yawNoise += (RND.nextFloat() - .5f) * .6f; yawNoise = MathHelper.clamp(yawNoise, -2.5f, 2.5f);
+        pitchNoise += (RND.nextFloat() - .5f) * .4f; pitchNoise = MathHelper.clamp(pitchNoise, -1.8f, 1.8f);
+
         Vec3d eyes = p.getEyePos();
         Vec3d aim = new Vec3d(t.getX(), t.getY() + t.getHeight() * .5, t.getZ()).add(aimOffset);
         float[] rot = rotations(eyes, aim);
         float g = gcd(mc);
         float dy = MathHelper.wrapDegrees(rot[0] - p.getYaw());
         float dp = MathHelper.wrapDegrees(rot[1] - p.getPitch());
-        if (Math.abs(dy) > 2f) p.setYaw(p.getYaw() + quant(MathHelper.clamp(dy, -curSpeed, curSpeed) + noise(), g));
-        if (Math.abs(dp) > 2f) p.setPitch(MathHelper.clamp(p.getPitch() + quant(MathHelper.clamp(dp, -curSpeed, curSpeed) + noise(), g), -90f, 90f));
+        if (Math.abs(dy) > 1.5f) p.setYaw(p.getYaw() + quant(MathHelper.clamp(dy + yawNoise, -curSpeed, curSpeed), g));
+        if (Math.abs(dp) > 1.5f) p.setPitch(MathHelper.clamp(p.getPitch() + quant(MathHelper.clamp(dp + pitchNoise, -curSpeed, curSpeed), g), -90f, 90f));
 
         if (delay > 0) return;
         if (p.getAttackCooldownProgress(0.5f) < 1.0f) return;
         if (!(mc.crosshairTarget instanceof EntityHitResult ehr) || ehr.getEntity() != t) return;
         if (p.distanceTo(t) > range) return;
-        if (RND.nextFloat() < 0.08f) { delay = 2; return; } // иногда пропускаем как человек
+
+        // Shard: иногда пропускаем + переменные паузы
+        if (RND.nextFloat() < 0.06f) { idleTimer = 2 + RND.nextInt(3); return; }
 
         if (critsOnly) {
-            if (p.isOnGround()) { if (p.hurtTime == 0 && RND.nextFloat() < .85f) p.jump(); return; }
+            // Grim: крит только в реальном падении, не прыгаем каждый раз
+            if (p.isOnGround()) { if (p.hurtTime == 0 && RND.nextFloat() < .75f) p.jump(); return; }
             if (!critPossible(p)) return;
         }
         mc.interactionManager.attackEntity(p, t);
         p.swingHand(Hand.MAIN_HAND);
-        delay = 2 + RND.nextInt(4);
+        delay = 2 + RND.nextInt(4); // 2-5 тиков, не идеально
     }
-
-    private static float noise() { return (RND.nextFloat() - .5f) * 1.0f; }
 
     private static boolean critPossible(ClientPlayerEntity p) {
         return p.fallDistance > 0f && !p.isOnGround() && !p.isClimbing()
