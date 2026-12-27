@@ -31,12 +31,16 @@ public class MenuScreen extends Screen {
     private Text critLabel() { return Text.literal("Только криты: " + (KillAura.critsOnly ? "ON" : "OFF")); }
 
     @Override
-    public void renderBackground(DrawContext ctx, int mx, int my, float delta) { /* не затемняем весь экран */ }
+    public void renderBackground(DrawContext ctx, int mx, int my, float delta) { }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         ctx.fill(px, py, px + pw, py + ph, 0xFF0B0B0D);
-        ctx.drawBorder(px, py, pw, ph, 0xFF2A2A2A);
+        int c = 0xFF2A2A2A;
+        ctx.fill(px, py, px + pw, py + 1, c);
+        ctx.fill(px, py + ph - 1, px + pw, py + ph, c);
+        ctx.fill(px, py, px + 1, py + ph, c);
+        ctx.fill(px + pw - 1, py, px + pw, py + ph, c);
         ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("ZEBRA"), this.width / 2, py + 12, 0xFFFFFF);
         super.render(ctx, mx, my, delta);
     }
