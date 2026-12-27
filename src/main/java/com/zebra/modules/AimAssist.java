@@ -9,16 +9,19 @@ import net.minecraft.util.math.Vec3d;
 
 public final class AimAssist {
     public static boolean enabled = false;
-    public static float strength = 0.35f;  // доля доводки за тик (0.05..1)
-    public static double range = 3.5;      // радиус помощи
-    public static float fov = 35f;         // конус помощи в градусах
-    public static boolean vertical = true; // доводить по вертикали
-    public static boolean onlyAttacking = true; // помогать только при зажатой атаке
+    public static float strength = 0.15f;
+    public static double range = 3.5;
+    public static float fov = 20f;
+    public static boolean vertical = false;
+    public static boolean onlyAttacking = true;
 
     private AimAssist() {}
 
+    private static int cd = 0;
+
     public static void tick(MinecraftClient mc) {
-        if (!enabled || mc.player == null || mc.world == null) return;
+        if (cd > 0) cd--;
+        if (!enabled || mc.player == null || mc.world == null || cd > 0) return;
         ClientPlayerEntity p = mc.player;
         if (p.isSpectator() || !p.isAlive()) return;
         if (onlyAttacking && !mc.options.attackKey.isPressed()) return;
@@ -43,10 +46,11 @@ public final class AimAssist {
         float tp = (float) -Math.toDegrees(Math.atan2(dy, h));
 
         float g = gcd(mc);
-        float sy = MathHelper.clamp(MathHelper.wrapDegrees(ty - p.getYaw()) * strength, -8f, 8f);
-        float sp = MathHelper.clamp(MathHelper.wrapDegrees(tp - p.getPitch()) * strength, -6f, 6f);
+        float sy = MathHelper.clamp(MathHelper.wrapDegrees(ty - p.getYaw()) * strength, -4f, 4f);
+        float sp = MathHelper.clamp(MathHelper.wrapDegrees(tp - p.getPitch()) * strength, -3f, 3f);
         p.setYaw(p.getYaw() + quant(sy, g));
         if (vertical) p.setPitch(MathHelper.clamp(p.getPitch() + quant(sp, g), -90f, 90f));
+        cd = 2;
     }
 
     private static float gcd(MinecraftClient mc) {
