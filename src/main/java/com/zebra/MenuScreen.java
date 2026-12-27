@@ -7,27 +7,37 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 public class MenuScreen extends Screen {
+    private int px, py, pw, ph;
+
     public MenuScreen() { super(Text.literal("Zebra Client")); }
 
     @Override
     protected void init() {
-        int cx = this.width / 2;
-        addDrawableChild(ButtonWidget.builder(label(), b -> {
-            KillAura.enabled = !KillAura.enabled;
-            b.setMessage(label());
-        }).dimensions(cx - 100, 80, 200, 20).build());
+        pw = 240; ph = 150;
+        px = (this.width - pw) / 2;
+        py = (this.height - ph) / 2;
+        int bw = pw - 40, bx = px + 20;
+        addDrawableChild(ButtonWidget.builder(auraLabel(), b -> {
+            KillAura.enabled = !KillAura.enabled; b.setMessage(auraLabel());
+        }).dimensions(bx, py + 34, bw, 20).build());
+        addDrawableChild(ButtonWidget.builder(critLabel(), b -> {
+            KillAura.critsOnly = !KillAura.critsOnly; b.setMessage(critLabel());
+        }).dimensions(bx, py + 60, bw, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> this.close())
-            .dimensions(cx - 100, 110, 200, 20).build());
+            .dimensions(bx, py + ph - 30, bw, 20).build());
     }
 
-    private Text label() {
-        return Text.literal("KillAura: " + (KillAura.enabled ? "ON" : "OFF"));
-    }
+    private Text auraLabel() { return Text.literal("KillAura: " + (KillAura.enabled ? "ON" : "OFF")); }
+    private Text critLabel() { return Text.literal("Только криты: " + (KillAura.critsOnly ? "ON" : "OFF")); }
+
+    @Override
+    public void renderBackground(DrawContext ctx, int mx, int my, float delta) { /* не затемняем весь экран */ }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
-        ctx.fill(0, 0, this.width, this.height, 0xFF000000);
-        ctx.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 30, 0xFFFFFF);
+        ctx.fill(px, py, px + pw, py + ph, 0xFF0B0B0D);
+        ctx.drawBorder(px, py, pw, ph, 0xFF2A2A2A);
+        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("ZEBRA"), this.width / 2, py + 12, 0xFFFFFF);
         super.render(ctx, mx, my, delta);
     }
 
