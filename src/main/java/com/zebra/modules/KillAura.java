@@ -16,12 +16,13 @@ import java.util.Random;
 
 public final class KillAura {
     public static boolean enabled = false;
-    public static double range = 3.0;
     public static boolean critsOnly = true;
-    public static float rotateSpeed = 60f;
+    public static double range = 3.0;
 
     private static final Random RND = new Random();
-    private static int delay = 0;
+    private static int delay = 0, speedTimer = 0, offsetTimer = 0;
+    private static float curSpeed = 45f;
+    private static Vec3d aimOffset = Vec3d.ZERO;
 
     private KillAura() {}
 
@@ -37,30 +38,39 @@ public final class KillAura {
                 && p.distanceTo(e) <= range);
         if (list.isEmpty()) return;
         list.sort(Comparator.comparingDouble(p::distanceTo));
-        LivingEntity target = list.get(0);
+        LivingEntity t = list.get(0);
 
-        // Плавный GCD-довод прицела (как мышь)
+        // переменная скорость и смещение точки прицела (не идеальное слежение)
+        if (--speedTimer <= 0) { curSpeed = 30 + RND.nextFloat() * 40; speedTimer = 10 + RND.nextInt(20); }
+        if (--offsetTimer <= 0) {
+            aimOffset = new Vec3d((RND.nextDouble() - .5) * .4, (RND.nextDouble() - .5) * .3, (RND.nextDouble() - .5) * .4);
+            offsetTimer = 20 + RND.nextInt(30);
+        }
         Vec3d eyes = p.getEyePos();
-        Vec3d aim = new Vec3d(target.getX(), target.getY() + target.getHeight() * 0.5, target.getZ());
+        Vec3d aim = new Vec3d(t.getX(), t.getY() + t.getHeight() * .5, t.getZ()).add(aimOffset);
         float[] rot = rotations(eyes, aim);
         float g = gcd(mc);
-        p.setYaw(p.getYaw() + quant(step(p.getYaw(), rot[0]), g));
-        p.setPitch(MathHelper.clamp(p.getPitch() + quant(step(p.getPitch(), rot[1]), g), -90f, 90f));
+        float dy = MathHelper.wrapDegrees(rot[0] - p.getYaw());
+        float dp = MathHelper.wrapDegrees(rot[1] - p.getPitch());
+        if (Math.abs(dy) > 2f) p.setYaw(p.getYaw() + quant(MathHelper.clamp(dy, -curSpeed, curSpeed) + noise(), g));
+        if (Math.abs(dp) > 2f) p.setPitch(MathHelper.clamp(p.getPitch() + quant(MathHelper.clamp(dp, -curSpeed, curSpeed) + noise(), g), -90f, 90f));
 
-        // Бьём ТОЛЬКО когда прицел уже на цели (поворот отправлен прошлым тиком)
         if (delay > 0) return;
-        if (p.getAttackCooldownProgress(0.5f) < 1.0f) return; // 1.9 кулдаун, без закликивания
-        if (!(mc.crosshairTarget instanceof EntityHitResult ehr) || ehr.getEntity() != target) return;
-        if (p.distanceTo(target) > range) return;
+        if (p.getAttackCooldownProgress(0.5f) < 1.0f) return;
+        if (!(mc.crosshairTarget instanceof EntityHitResult ehr) || ehr.getEntity() != t) return;
+        if (p.distanceTo(t) > range) return;
+        if (RND.nextFloat() < 0.08f) { delay = 2; return; } // иногда пропускаем как человек
 
         if (critsOnly) {
-            if (p.isOnGround()) { p.jump(); return; }
+            if (p.isOnGround()) { if (p.hurtTime == 0 && RND.nextFloat() < .85f) p.jump(); return; }
             if (!critPossible(p)) return;
         }
-        mc.interactionManager.attackEntity(p, target);
+        mc.interactionManager.attackEntity(p, t);
         p.swingHand(Hand.MAIN_HAND);
-        delay = RND.nextInt(3); // 0-2 тика паузы, не идеально ровно
+        delay = 2 + RND.nextInt(4);
     }
+
+    private static float noise() { return (RND.nextFloat() - .5f) * 1.0f; }
 
     private static boolean critPossible(ClientPlayerEntity p) {
         return p.fallDistance > 0f && !p.isOnGround() && !p.isClimbing()
@@ -70,15 +80,11 @@ public final class KillAura {
 
     private static float gcd(MinecraftClient mc) {
         float s = mc.options.getMouseSensitivity().getValue().floatValue();
-        float f = s * 0.6f + 0.2f;
-        return f * f * f * 8f * 0.15f;
+        float f = s * .6f + .2f;
+        return f * f * f * 8f * .15f;
     }
 
     private static float quant(float d, float g) { return Math.round(d / g) * g; }
-
-    private static float step(float from, float to) {
-        return MathHelper.clamp(MathHelper.wrapDegrees(to - from), -rotateSpeed, rotateSpeed);
-    }
 
     private static float[] rotations(Vec3d from, Vec3d to) {
         double dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
