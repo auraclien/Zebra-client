@@ -12,7 +12,7 @@ public class ZebraClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            boolean down = InputUtil.isKeyPressed(mc.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT);
+            boolean down = InputUtil.isKeyPressed(mc.getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
             if (down && !keyWasDown && mc.currentScreen == null) mc.setScreen(new MenuScreen());
             keyWasDown = down;
             KillAura.tick(mc);
