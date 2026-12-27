@@ -111,9 +111,8 @@ public class ClickGuiScreen extends Screen {
         ctx.fill(x+pw()-26,ty,x+pw()-14,ty+12,on?0xFF5B8CFF:0xFF3A3A4A);
     }
 
-    @Override
     public boolean mouseClicked(double mx,double my,int btn){
-        if(btn!=0)return super.mouseClicked(mx,my,btn);
+        if(btn!=0)return true;
 
         if(showCfg){
             int x=px(),y=py(),w=pw();
@@ -148,7 +147,7 @@ public class ClickGuiScreen extends Screen {
             }
             mi++;
         }
-        return super.mouseClicked(mx,my,btn);
+        return true;
     }
 
     private boolean trySlider(double mx,double my,float min,float max,int sy,Consumer<Float> set){
