@@ -1,5 +1,6 @@
 package com.zebra;
 
+import com.zebra.modules.AimAssist;
 import com.zebra.modules.KillAura;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -16,6 +17,7 @@ public class ZebraClient implements ClientModInitializer {
             if (down && !keyWasDown && mc.currentScreen == null) mc.setScreen(new ClickGuiScreen());
             keyWasDown = down;
             Modules.tick(mc);
+            AimAssist.tick(mc);
             KillAura.tick(mc);
         });
     }
