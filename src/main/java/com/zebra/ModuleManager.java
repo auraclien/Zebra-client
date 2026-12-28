@@ -36,6 +36,5 @@ public final class ModuleManager {
         for(Module m:MODULES) if(m.name.equalsIgnoreCase(n)) return m;
         return null;
     }
-
     private ModuleManager(){}
 }
