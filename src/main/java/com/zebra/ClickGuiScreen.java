@@ -10,14 +10,27 @@ import org.lwjgl.glfw.GLFW;
 public class ClickGuiScreen extends Screen {
     private ModuleManager.Category sel = ModuleManager.Category.COMBAT;
     private ModuleManager.Module cfgModule = null;
+    private ModuleManager.Module hover = null;
     private boolean prevLeft=false, prevRight=false, prevMiddle=false;
 
     public ClickGuiScreen(){ super(Text.literal("Zebra Client")); }
 
     private int wx(){return (this.width-460)/2;}
-    private int wy(){return (this.height-300)/2;}
-    private int px(){return 10;} private int pw(){return 200;} private int ph(){return 200;}
+    private int wy(){return (this.height-320)/2;}
+    private int px(){return 10;} private int pw(){return 200;} private int ph(){return 230;}
     private int py(){return (this.height-ph())/2;}
+
+    public static String desc(String n){
+        switch(n){
+            case "KillAura": return "Авто-атака ближайшего игрока в радиусе. Пресеты под разные античиты.";
+            case "AimAssist": return "Мягко доводит прицел к цели, пока ты крутишь мышью. Как обычная игра.";
+            case "Sprint": return "Постоянный спринт при движении вперёд.";
+            case "AirStake": return "Фиксирует в воздухе. Серверный АЧ может откатывать/кикать.";
+            case "FullBright": return "Максимальная яркость даже в темноте. Ползунок - сила света.";
+            case "ItemScroller": return "Быстро забирает предметы из открытого сундука в инвентарь.";
+            default: return "";
+        }
+    }
 
     @Override
     public void tick(){
@@ -39,13 +52,14 @@ public class ClickGuiScreen extends Screen {
     @Override
     public void render(DrawContext ctx,int mx,int my,float d){
         ctx.fill(0,0,this.width,this.height,0x80000000);
-        int x=wx(),y=wy(),w=460,h=300,b=0xFF333344;
+        int x=wx(),y=wy(),w=460,h=320,b=0xFF333344;
         ctx.fill(x,y,x+w,y+h,0xF2141419);
         ctx.fill(x,y,x+w,y+1,b);ctx.fill(x,y+h-1,x+w,y+h,b);
         ctx.fill(x,y,x+1,y+h,b);ctx.fill(x+w-1,y,x+w,y+h,b);
         ctx.drawText(textRenderer,Text.literal("ZEBRA"),x+14,y+12,0xFFFFFFFF,true);
-        ctx.fill(x+120,y+30,x+121,y+h-1,0xFF26262F);
+        ctx.fill(x+120,y+30,x+121,y+h-30,0xFF26262F);
 
+        hover=null;
         ModuleManager.Category[] cats=ModuleManager.Category.values();
         for(int i=0;i<cats.length;i++){
             int cy=y+38+i*26;
@@ -59,6 +73,7 @@ public class ClickGuiScreen extends Screen {
         for(ModuleManager.Module m:ModuleManager.MODULES){
             if(m.cat!=sel)continue;
             int ry=y+38+mi*26;
+            if(mx>=x+124&&mx<=x+434&&my>=ry&&my<=ry+22)hover=m;
             String label=m.name; int col=0xFFDDDDDD;
             if(ModuleManager.waitingBind==m){label="выберите клавишу...";col=0xFFFFCC44;}
             else if(m.bind>=0){String kn=GLFW.glfwGetKeyName(m.bind,0);label=m.name+" ["+(kn==null?"?":kn)+"]";}
@@ -66,9 +81,14 @@ public class ClickGuiScreen extends Screen {
             int tx=x+w-26,ty=ry+5;
             ctx.fill(tx,ty,tx+12,ty+12,m.on()?0xFF5B8CFF:0xFF3A3A4A);
             if(m.cfg!=null)ctx.fill(tx-18,ty,tx-6,ty+12,0xFFB08A3A);
+            ctx.fill(tx-36,ty,tx-24,ty+12,0xFF7A4AB0);
             mi++;
         }
         if(mi==0)ctx.drawText(textRenderer,Text.literal("пока пусто"),x+132,y+44,0xFF777777,true);
+
+        ctx.fill(x+124,y+h-26,x+w-8,y+h-8,0xFF1A1A22);
+        String dt = hover!=null?desc(hover.name):"Наведи на модуль. ЛКМ вкл, ПКМ настройки, фиолет/СКМ бинд.";
+        ctx.drawText(textRenderer,Text.literal(dt),x+130,y+h-20,0xFF9AA0B0,true);
 
         if(cfgModule!=null)renderCfg(ctx);
         super.render(ctx,mx,my,d);
@@ -97,8 +117,13 @@ public class ClickGuiScreen extends Screen {
             presetBtn(ctx,"funtime",y+96);
             presetBtn(ctx,"ghost",y+120);
         }else if(c.equals("bright")){
-            slider(ctx,"Яркость",Modules.brightness,1f,5f,y+30);
+            slider(ctx,"Яркость",Modules.brightness,0f,1f,y+30);
         }
+
+        String bn = cfgModule.bind>=0 ? GLFW.glfwGetKeyName(cfgModule.bind,0) : "нет";
+        ctx.fill(x+10,y+178,x+w-10,y+196,0xFF2A2A3A);
+        ctx.drawText(textRenderer,Text.literal("Бинд: "+(bn==null?"?":bn)),x+16,y+183,0xFFCCBBFF,true);
+        ctx.drawText(textRenderer,Text.literal(desc(cfgModule.name)),x+10,y+206,0xFF8A90A0,true);
     }
     private void presetBtn(DrawContext ctx,String name,int by){
         int x=px(),w=pw();
@@ -125,6 +150,7 @@ public class ClickGuiScreen extends Screen {
         if(cfgModule!=null){
             int x=px(),y=py(),w=pw();
             if(mx>=x+w-18&&mx<=x+w-6&&my>=y+6&&my<=y+18){cfgModule=null;return;}
+            if(mx>=x+10&&mx<=x+w-10&&my>=y+178&&my<=y+196){ModuleManager.waitingBind=cfgModule;return;}
             String c=cfgModule.cfg;
             if(c.equals("aim")){
                 if(trySlider(mx,my,0.1f,1f,y+30,v->AimAssist.strength=v))return;
@@ -140,7 +166,7 @@ public class ClickGuiScreen extends Screen {
                 if(hitPreset(mx,my,y+96)){KillAura.setPreset("funtime");return;}
                 if(hitPreset(mx,my,y+120)){KillAura.setPreset("ghost");return;}
             }else if(c.equals("bright")){
-                if(trySlider(mx,my,1f,5f,y+30,v->Modules.brightness=v))return;
+                if(trySlider(mx,my,0f,1f,y+30,v->Modules.brightness=v))return;
             }
             if(mx>=x&&mx<=x+w&&my>=y&&my<=y+ph())return;
         }
@@ -157,6 +183,8 @@ public class ClickGuiScreen extends Screen {
             int ry=y+38+mi*26;
             int tx=x+460-26,ty=ry+5;
             if(mx>=tx&&mx<=tx+12&&my>=ty&&my<=ty+12){m.toggle();return;}
+            if(mx>=tx-18&&mx<=tx-6&&my>=ty&&my<=ty+12&&m.cfg!=null){cfgModule=m;return;}
+            if(mx>=tx-36&&mx<=tx-24&&my>=ty&&my<=ty+12){ModuleManager.waitingBind=m;return;}
             if(mx>=x+124&&mx<=x+434&&my>=ry&&my<=ry+22){m.toggle();return;}
             mi++;
         }
