@@ -1,13 +1,18 @@
 package com.zebra;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.math.Vec3d;
 
 public final class Modules {
     public static boolean sprint = false;
     public static boolean fullBright = false;
-    public static float brightness = 3.0f;
+    public static float brightness = 0.6f;
     public static boolean airstake = false;
+    public static boolean itemscroller = false;
 
     private static boolean prevBright = false;
     private static boolean prevAs = false;
@@ -21,11 +26,10 @@ public final class Modules {
         if(sprint && mc.player.isAlive() && !mc.player.isSneaking()
             && mc.player.input.hasForwardMovement()) mc.player.setSprinting(true);
 
-        if(fullBright!=prevBright){
+        double gamma = fullBright ? (0.5 + brightness*20.0) : 0.5;
+        if(fullBright!=prevBright || fullBright){
             prevBright=fullBright;
-            mc.options.getGamma().setValue(fullBright?(double)brightness:0.5);
-        } else if(fullBright){
-            mc.options.getGamma().setValue((double)brightness);
+            mc.options.getGamma().setValue(gamma);
         }
 
         if(airstake && !prevAs){ sx=mc.player.getX(); sy=mc.player.getY(); sz=mc.player.getZ(); }
@@ -39,5 +43,16 @@ public final class Modules {
             mc.player.setNoGravity(false);
         }
         prevAs=airstake;
+
+        if(itemscroller && mc.interactionManager!=null
+            && mc.currentScreen instanceof HandledScreen<?> hs){
+            ScreenHandler sh=hs.getScreenHandler();
+            for(Slot s:sh.slots){
+                if(s.hasStack() && s.inventory!=mc.player.getInventory()){
+                    mc.interactionManager.clickSlot(sh.syncId, s.id, 0, SlotActionType.QUICK_MOVE, mc.player);
+                    break;
+                }
+            }
+        }
     }
 }
