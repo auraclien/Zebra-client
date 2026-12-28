@@ -44,15 +44,15 @@ public class ZebraClient implements ClientModInitializer {
         if(ModuleManager.waitingBind!=null){
             for(int k=0;k<prevKeys.length;k++){
                 boolean now=GLFW.glfwGetKey(h,k)==GLFW.GLFW_PRESS;
-                if(now&&!prevKeys[k]&&k!=GLFW.GLFW_KEY_ESCAPE){
-                    ModuleManager.waitingBind.bind=k;
-                    prevBind.add(k);
-                    ModuleManager.waitingBind=null;
+                if(now&&!prevKeys[k]){
+                    if(k==GLFW.GLFW_KEY_ESCAPE){ModuleManager.waitingBind=null;}
+                    else{ModuleManager.waitingBind.bind=k;prevBind.add(k);ModuleManager.waitingBind=null;}
                 }
                 prevKeys[k]=now;
             }
             return;
         }
+        if(mc.currentScreen!=null){prevBind.clear();return;}
         Set<Integer> cur=new HashSet<>();
         for(ModuleManager.Module m:ModuleManager.MODULES){
             if(m.bind<0)continue;
