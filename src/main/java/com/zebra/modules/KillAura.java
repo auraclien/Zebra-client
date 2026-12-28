@@ -36,7 +36,7 @@ public final class KillAura {
         preset=p;
         switch(p){
             case "polar":   range=3.5; critsOnly=false; maxStep=90; delayMin=0; delayMax=1; skipChance=0f;   jumpChance=0f;  break;
-            case "funtime": range=3.2; critsOnly=true;  maxStep=60; delayMin=1; delayMax=3; skipChance=.03f; jumpChance=.8f; break;
+            case "funtime": range=3.0; critsOnly=true;  maxStep=30; delayMin=3; delayMax=6; skipChance=.10f; jumpChance=.6f; break;
             case "ghost":   range=2.8; critsOnly=true;  maxStep=25; delayMin=3; delayMax=6; skipChance=.12f; jumpChance=.6f; break;
             default:        range=3.0; critsOnly=true;  maxStep=40; delayMin=2; delayMax=5; skipChance=.06f; jumpChance=.75f;
         }
