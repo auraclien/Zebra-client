@@ -27,7 +27,8 @@ public final class ModuleManager {
         new Module("AimAssist", Category.COMBAT, "aim", ()->AimAssist.enabled, v->AimAssist.enabled=v),
         new Module("Sprint", Category.MOVEMENT, null, ()->Modules.sprint, v->Modules.sprint=v),
         new Module("AirStake", Category.PLAYER, null, ()->Modules.airstake, v->Modules.airstake=v),
-        new Module("FullBright", Category.VISUALS, "bright", ()->Modules.fullBright, v->Modules.fullBright=v)
+        new Module("FullBright", Category.VISUALS, "bright", ()->Modules.fullBright, v->Modules.fullBright=v),
+        new Module("ItemScroller", Category.MISC, null, ()->Modules.itemscroller, v->Modules.itemscroller=v)
     ));
 
     public static Module waitingBind = null;
