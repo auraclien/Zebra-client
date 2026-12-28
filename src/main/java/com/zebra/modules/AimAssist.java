@@ -9,10 +9,10 @@ import net.minecraft.util.math.Vec3d;
 
 public final class AimAssist {
     public static boolean enabled = false;
-    public static float strength = 0.15f;
+    public static float strength = 0.35f;
     public static double range = 3.5;
-    public static float fov = 20f;
-    public static boolean vertical = false;
+    public static float fov = 35f;
+    public static boolean vertical = true;
     public static boolean onlyAttacking = true;
 
     private AimAssist() {}
@@ -46,12 +46,30 @@ public final class AimAssist {
         float tp = (float) -Math.toDegrees(Math.atan2(dy, h));
 
         float g = gcd(mc);
-        float sy = MathHelper.clamp(MathHelper.wrapDegrees(ty - p.getYaw()) * strength, -4f, 4f);
-        float sp = MathHelper.clamp(MathHelper.wrapDegrees(tp - p.getPitch()) * strength, -3f, 3f);
+        float sy = calcDelta(MathHelper.wrapDegrees(ty - p.getYaw()), strength);
+        float sp = calcDelta(MathHelper.wrapDegrees(tp - p.getPitch()), strength * 0.85f);
+
+        sy += noise() * strength * 0.25f;
+        if (vertical) sp += noise() * strength * 0.15f;
+
         p.setYaw(p.getYaw() + quant(sy, g));
         if (vertical) p.setPitch(MathHelper.clamp(p.getPitch() + quant(sp, g), -90f, 90f));
-        cd = 2;
+        cd = 1;
     }
+
+    private static float calcDelta(float angle, float str) {
+        float sign = Math.signum(angle);
+        float a = Math.abs(angle);
+        if (a < 0.5f) return 0f;
+        float v = a * str;
+        float min = str * 2.0f;
+        float max = 12.0f;
+        v = Math.max(min, Math.min(max, v));
+        v = Math.min(v, a);
+        return v * sign;
+    }
+
+    private static float noise() { return (float)(Math.random() * 2 - 1); }
 
     private static float gcd(MinecraftClient mc) {
         float s = mc.options.getMouseSensitivity().getValue().floatValue();
