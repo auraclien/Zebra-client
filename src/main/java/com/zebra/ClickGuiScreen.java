@@ -102,7 +102,7 @@ public class ClickGuiScreen extends Screen {
         ctx.fill(x+w-18,y+6,x+w-6,y+18,0xFF552222);
         ctx.drawText(textRenderer,Text.literal("x"),x+w-15,y+8,0xFFFF8888,true);
 
-        slider(ctx,"Сила",AimAssist.strength,0.05f,1f,y+30);
+        slider(ctx,"Сила",AimAssist.strength,0.1f,1f,y+30);
         slider(ctx,"Радиус",(float)AimAssist.range,1f,6f,y+62);
         slider(ctx,"Угол",AimAssist.fov,5f,90f,y+94);
 
@@ -130,7 +130,7 @@ public class ClickGuiScreen extends Screen {
         if(showCfg){
             int x=px(),y=py(),w=pw();
             if(mx>=x+w-18&&mx<=x+w-6&&my>=y+6&&my<=y+18){showCfg=false;return;}
-            if(trySlider(mx,my,0.05f,1f,y+30,v->AimAssist.strength=v))return;
+            if(trySlider(mx,my,0.1f,1f,y+30,v->AimAssist.strength=v))return;
             if(trySlider(mx,my,1f,6f,y+62,v->AimAssist.range=v))return;
             if(trySlider(mx,my,5f,90f,y+94,v->AimAssist.fov=v))return;
             if(mx>=x+w-26&&mx<=x+w-14){
